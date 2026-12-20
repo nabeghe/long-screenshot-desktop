@@ -525,6 +525,7 @@ mod windows_impl {
             RegisterClassW(&wc);
 
             // Load embedded icon resource ID 1 from assets/app.rc
+            #[allow(clippy::manual_dangling_ptr)]
             let mut hicon = LoadIconW(hinstance, 1usize as *const u16);
             if hicon.is_null() {
                 hicon = LoadIconW(null_mut(), IDI_APPLICATION);

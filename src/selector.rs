@@ -248,7 +248,7 @@ mod windows_impl {
                             SelectObject(mem_dc, old_font);
                             DeleteObject(font as _);
                         } else {
-                            let pen = CreatePen(PS_SOLID as i32, 2, ACCENT_COLORREF);
+                            let pen = CreatePen(PS_SOLID, 2, ACCENT_COLORREF);
                             let old_pen = SelectObject(mem_dc, pen as _);
                             let null_brush = GetStockObject(NULL_BRUSH);
                             let old_brush = SelectObject(mem_dc, null_brush);
@@ -405,7 +405,7 @@ mod windows_impl {
 
                 VEIL_HOLE.with(|cell| {
                     if let Some(hole) = cell.borrow().as_ref() {
-                        let pen = CreatePen(PS_SOLID as i32, 2, ACCENT_COLORREF);
+                        let pen = CreatePen(PS_SOLID, 2, ACCENT_COLORREF);
                         let old_pen = SelectObject(hdc, pen as _);
                         let old_brush = SelectObject(hdc, GetStockObject(NULL_BRUSH));
                         // 1px outside the hole so the accent border never enters the capture box

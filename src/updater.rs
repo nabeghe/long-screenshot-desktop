@@ -199,7 +199,7 @@ fn http_get_bytes(url: &str, timeout_ms: i32, max_bytes: usize) -> Result<Vec<u8
             &mut status_len,
             null_mut(),
         );
-        if status < 200 || status >= 300 {
+        if !(200..300).contains(&status) {
             WinHttpCloseHandle(req);
             WinHttpCloseHandle(connect);
             WinHttpCloseHandle(session);
