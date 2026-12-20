@@ -2,6 +2,10 @@
 
 A fast, compact desktop utility that captures a selected screen region and stitches scrolling content into a single seamless vertical image in real time.
 
+## Demo
+
+https://github.com/user-attachments/assets/5c7fc2b5-b393-40dd-8887-23030b2aa700
+
 ## Highlights
 
 - **Control Hub & System Integration**: Built-in launcher menu with **Capture**, **Settings** (custom global hotkey recorder, configurable screenshots folder, auto-save toggle, tolerance), **Install / Uninstall** (Start Menu shortcut on Windows, `.desktop` entry on Linux), and **About & Support**.
