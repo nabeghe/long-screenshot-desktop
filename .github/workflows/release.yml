@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release binary
+        run: cargo build --release --locked
+      - name: Install UPX
+        run: choco install upx -y
+      - name: Stage & compress Windows binary
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/longscreenshot.exe "dist/LongScreenshot-$ver-windows-x86_64.exe" -Force
+          upx --best --lzma "dist/LongScreenshot-$ver-windows-x86_64.exe"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/LongScreenshot-*-windows-x86_64.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install X11, OpenGL & UPX
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcb-shape0-dev libgl1-mesa-dev upx-ucl
+      - name: Build release binary
+        run: cargo build --release --locked
+      - name: Stage & compress Linux binary
+        run: |
+          ver="$GITHUB_REF_NAME"
+          mkdir -p dist
+          cp target/release/longscreenshot "dist/LongScreenshot-${ver}-linux-x86_64"
+          upx --best --lzma "dist/LongScreenshot-${ver}-linux-x86_64"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/LongScreenshot-*-linux-x86_64
