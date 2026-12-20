@@ -89,7 +89,12 @@ impl ScreenCapturer {
 
             let bgra = std::slice::from_raw_parts(self.bits_ptr, w * h * 4);
             let mut rgb = vec![0u8; w * h * 3];
-            for (src, dst) in bgra.chunks_exact(4).zip(rgb.chunks_exact_mut(3)) {
+            for (src, dst) in bgra
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(rgb.as_chunks_mut::<3>().0.iter_mut())
+            {
                 dst[0] = src[2];
                 dst[1] = src[1];
                 dst[2] = src[0];
@@ -150,7 +155,13 @@ impl ScreenCapturer {
         let w = self.region.width as usize;
         let h = self.region.height as usize;
         let mut rgb = vec![0u8; w * h * 3];
-        for (src, dst) in reply.data.chunks_exact(4).zip(rgb.chunks_exact_mut(3)) {
+        for (src, dst) in reply
+            .data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(rgb.as_chunks_mut::<3>().0.iter_mut())
+        {
             dst[0] = src[2];
             dst[1] = src[1];
             dst[2] = src[0];

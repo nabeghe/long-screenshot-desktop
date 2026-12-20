@@ -69,6 +69,7 @@ fn screen_dimensions() -> (i32, i32) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn publish_status(
     preview: &Arc<Mutex<PreviewSharedState>>,
     stitcher: &Arc<Mutex<Option<StreamingStitcher>>>,

@@ -74,7 +74,12 @@ fn copy_windows(image: &RgbFrame) -> Result<(), String> {
             // Bottom-up order: row 0 in DIB is bottom row (h - 1 - y) in RGB image
             let src_row = image.row(h - 1 - y);
             let dst_row = &mut dst_pixels[y * row_stride..y * row_stride + w * 3];
-            for (s, d) in src_row.chunks_exact(3).zip(dst_row.chunks_exact_mut(3)) {
+            for (s, d) in src_row
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .zip(dst_row.as_chunks_mut::<3>().0.iter_mut())
+            {
                 d[0] = s[2];
                 d[1] = s[1];
                 d[2] = s[0];

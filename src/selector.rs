@@ -5,6 +5,7 @@ pub const SELECT_HINT: &str = "Drag a box around the area to capture  (Esc to ca
 #[cfg_attr(target_os = "linux", allow(dead_code))]
 pub const ACCENT_RGB: (u8, u8, u8) = (92, 164, 156);
 
+#[allow(clippy::too_many_arguments)]
 pub fn clamp_selection(
     x0: i32,
     y0: i32,
@@ -632,10 +633,7 @@ mod linux_impl {
         let mut start: Option<(i32, i32)> = None;
         let mut result = None;
 
-        loop {
-            let Ok(event) = conn.wait_for_event() else {
-                break;
-            };
+        while let Ok(event) = conn.wait_for_event() {
             match event {
                 Event::ButtonPress(e) if e.detail == 1 => {
                     start = Some((e.root_x as i32, e.root_y as i32));

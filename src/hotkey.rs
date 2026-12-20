@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 /// Parse a hotkey string like `"Ctrl+Alt+E"` into Windows `(modifiers, vk_code)` word.
 /// Returns `None` if no valid modifier+key combination is present.
+#[allow(dead_code)]
 pub fn parse_hotkey_code(hotkey: &str) -> Option<u16> {
     let mut mods: u8 = 0;
     let mut vk: Option<u8> = None;

@@ -87,7 +87,7 @@ fn extract_linux_asset_url(json: &str, is_appimage: bool) -> Option<String> {
 fn extract_platform_asset_url(json: &str) -> Option<String> {
     #[cfg(target_os = "linux")]
     {
-        return extract_linux_asset_url(json, crate::hotkey::is_running_in_appimage());
+        extract_linux_asset_url(json, crate::hotkey::is_running_in_appimage())
     }
     #[cfg(windows)]
     {

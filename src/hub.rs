@@ -679,13 +679,12 @@ impl HubApp {
                             .stroke(Stroke::new(1.0, BORDER_SUBTLE))
                             .corner_radius(CornerRadius::same(6)),
                         );
-                        if self.installed {
-                            if uninst_resp
+                        if self.installed
+                            && uninst_resp
                                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                                 .clicked()
-                            {
-                                self.confirm_uninstall = true;
-                            }
+                        {
+                            self.confirm_uninstall = true;
                         }
                     } else {
                         if ui
