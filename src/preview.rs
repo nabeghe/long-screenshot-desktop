@@ -817,7 +817,7 @@ impl eframe::App for LivePreviewApp {
                 let mut gx = GRID_COLUMN;
                 let mut col_idx = 1usize;
                 while gx < paper_w {
-                    let color = if col_idx % 5 == 0 {
+                    let color = if col_idx.is_multiple_of(5) {
                         GRID_MAJOR
                     } else {
                         GRID_MINOR
@@ -894,7 +894,7 @@ impl eframe::App for LivePreviewApp {
                     if y >= paper_h {
                         break;
                     }
-                    let color = if idx % 5 == 0 { GRID_MAJOR } else { GRID_MINOR };
+                    let color = if idx.is_multiple_of(5) { GRID_MAJOR } else { GRID_MINOR };
                     painter.line_segment(
                         [
                             Pos2::new(paper_rect.min.x + SCALE_W, paper_rect.min.y + y),
@@ -1025,7 +1025,7 @@ impl eframe::App for LivePreviewApp {
                     if y >= paper_h {
                         break;
                     }
-                    let major = r_idx % 5 == 0;
+                    let major = r_idx.is_multiple_of(5);
                     let tick = if major { 7.0 } else { 3.0 };
                     painter.line_segment(
                         [

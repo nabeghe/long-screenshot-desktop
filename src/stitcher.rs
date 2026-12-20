@@ -300,7 +300,7 @@ fn shift_scores(d_a: &[f64], d_b: &[f64], m: usize, cols: usize) -> (f64, Vec<f6
 fn best_shifts(down: &[f64], up: &[f64], lo: usize, hi: usize, count: usize) -> Vec<(f64, isize)> {
     let mut found = Vec::new();
     for (scores, sign) in [(down, 1_isize), (up, -1_isize)] {
-        if lo == 0 || hi < lo || lo - 1 >= scores.len() {
+        if lo == 0 || hi < lo || lo > scores.len() {
             continue;
         }
         let end = hi.min(scores.len());
@@ -412,7 +412,7 @@ pub fn estimate_shift(prev: &RgbFrame, curr: &RgbFrame, tolerance: f64) -> Shift
     let mut gb = vec![0.0_f64; n * cols];
     let mut static_rows = vec![false; n];
 
-    for rel_y in 0..n {
+    for (rel_y, static_slot) in static_rows.iter_mut().enumerate().take(n) {
         let y = band_top + rel_y;
         let rp = prev.row(y);
         let rc = curr.row(y);
@@ -436,7 +436,7 @@ pub fn estimate_shift(prev: &RgbFrame, curr: &RgbFrame, tolerance: f64) -> Shift
             ga[pos] = 0.299 * pr as f64 + 0.587 * pg as f64 + 0.114 * pb as f64;
             gb[pos] = 0.299 * cr as f64 + 0.587 * cg as f64 + 0.114 * cb as f64;
         }
-        static_rows[rel_y] = (gap_sum as f64 / cols as f64) < 2.0;
+        *static_slot = (gap_sum as f64 / cols as f64) < 2.0;
     }
 
     let follow_limit = tolerance * 0.5;
@@ -809,6 +809,7 @@ impl StitchSnapshot {
                         sy += y_step;
                     }
                     let dst = (oy * out_w + ox) * 3;
+                    #[allow(clippy::manual_checked_ops)]
                     if cnt > 0 {
                         out[dst] = (sr / cnt) as u8;
                         out[dst + 1] = (sg / cnt) as u8;

@@ -41,7 +41,7 @@ pub fn load_png(path: &Path) -> Result<RgbFrame, String> {
         png::ColorType::Rgb => raw.to_vec(),
         png::ColorType::Rgba => {
             let mut out = Vec::with_capacity(w * h * 3);
-            for px in raw.chunks_exact(4) {
+            for px in raw.as_chunks::<4>().0 {
                 out.extend_from_slice(&px[..3]);
             }
             out
