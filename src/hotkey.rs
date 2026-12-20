@@ -103,6 +103,44 @@ pub fn current_launch_exe() -> Result<PathBuf, String> {
     }
 }
 
+/// Pure helper to detect whether `exe_dir` belongs to a Windows MSI installation
+/// (either via an `msi-installed` marker file or by residing inside `Program Files`).
+#[allow(dead_code)]
+pub(crate) fn is_msi_install_dir(exe_dir: &Path, program_files: Option<&Path>) -> bool {
+    if exe_dir.join("msi-installed").exists() {
+        return true;
+    }
+    if let Some(pf) = program_files {
+        let exe_s = exe_dir.to_string_lossy().to_ascii_lowercase();
+        let pf_s = pf.to_string_lossy().to_ascii_lowercase();
+        if !pf_s.is_empty() && exe_s.starts_with(&pf_s) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Returns `true` when running from a Windows `.msi` installation (e.g. `Program Files`).
+#[allow(dead_code)]
+pub fn is_msi_install() -> bool {
+    #[cfg(windows)]
+    {
+        let Ok(exe) = std::env::current_exe() else {
+            return false;
+        };
+        let Some(dir) = exe.parent() else {
+            return false;
+        };
+        let pf = std::env::var_os("ProgramFiles").map(PathBuf::from);
+        let pf86 = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from);
+        is_msi_install_dir(dir, pf.as_deref()) || is_msi_install_dir(dir, pf86.as_deref())
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 pub fn is_installed() -> bool {
     #[cfg(windows)]
     {
@@ -167,7 +205,13 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
 
 pub fn uninstall_app() -> Result<(), String> {
     crate::tray::notify_daemon_quit();
-    if let Some(cfg_dir) = longscreenshot::config::config_dir() {
+    if longscreenshot::config::is_portable_mode() {
+        if let Some(cfg_file) = longscreenshot::config::config_file_path() {
+            if cfg_file.exists() {
+                let _ = std::fs::remove_file(&cfg_file);
+            }
+        }
+    } else if let Some(cfg_dir) = longscreenshot::config::config_dir() {
         if cfg_dir.exists() {
             let _ = std::fs::remove_dir_all(&cfg_dir);
         }
@@ -801,5 +845,14 @@ mod tests {
             mounted
         );
         assert_eq!(resolve_launch_exe(None, mounted.clone()), mounted);
+    }
+
+    #[test]
+    fn msi_install_dir_detects_program_files_and_marker() {
+        let pf = PathBuf::from(r"C:\Program Files");
+        let installed = PathBuf::from(r"C:\Program Files\LongScreenshot");
+        let portable = PathBuf::from(r"D:\Tools\LongScreenshot");
+        assert!(is_msi_install_dir(&installed, Some(&pf)));
+        assert!(!is_msi_install_dir(&portable, Some(&pf)));
     }
 }

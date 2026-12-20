@@ -28,13 +28,41 @@ impl Default for AppConfig {
             tolerance: 20,
             auto_check_updates: true,
             run_in_background: true,
-            start_on_login: true,
+            start_on_login: !is_portable_mode(),
             open_folder_after_done: false,
         }
     }
 }
 
+/// Returns `true` when `exe_dir` contains a portable marker (`portable`, `portable.txt`)
+/// or a side-by-side configuration file (`config.ini` / `config.conf`).
+pub fn is_portable_dir(exe_dir: &Path) -> bool {
+    exe_dir.join("portable").exists()
+        || exe_dir.join("portable.txt").exists()
+        || exe_dir.join("config.ini").exists()
+        || exe_dir.join("config.conf").exists()
+}
+
+/// Returns the executable's directory when running in portable mode.
+pub fn portable_root_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    if is_portable_dir(dir) {
+        Some(dir.to_path_buf())
+    } else {
+        None
+    }
+}
+
+/// Returns `true` when LongScreenshot is running in self-contained portable mode.
+pub fn is_portable_mode() -> bool {
+    portable_root_dir().is_some()
+}
+
 pub fn default_save_dir() -> PathBuf {
+    if let Some(dir) = portable_root_dir() {
+        return dir.join("Screenshots");
+    }
     #[cfg(windows)]
     {
         if let Some(profile) = std::env::var_os("USERPROFILE") {
@@ -51,6 +79,9 @@ pub fn default_save_dir() -> PathBuf {
 }
 
 pub fn config_dir() -> Option<PathBuf> {
+    if let Some(dir) = portable_root_dir() {
+        return Some(dir);
+    }
     #[cfg(windows)]
     {
         std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("LongScreenshot"))
@@ -190,5 +221,28 @@ mod tests {
         let loaded = AppConfig::load_from(&tmp);
         let _ = fs::remove_file(&tmp);
         assert_eq!(orig, loaded);
+    }
+
+    #[test]
+    fn portable_dir_detection_checks_marker_and_config_files() {
+        let dir = std::env::temp_dir().join(format!(
+            "longscreenshot_portable_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        assert!(!is_portable_dir(&dir));
+
+        let marker = dir.join("portable");
+        fs::write(&marker, b"").unwrap();
+        assert!(is_portable_dir(&dir));
+        let _ = fs::remove_file(&marker);
+        assert!(!is_portable_dir(&dir));
+
+        let cfg = dir.join("config.ini");
+        fs::write(&cfg, b"hotkey=Ctrl+Alt+E\n").unwrap();
+        assert!(is_portable_dir(&dir));
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

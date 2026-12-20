@@ -26,6 +26,15 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: Build release binary
         run: cargo build --release
+      - name: Package & smoke-test Windows MSI and Portable ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pwsh -File scripts/package-windows.ps1 -BinaryPath target/release/longscreenshot.exe -Version v1.0.0 -SkipUpx
+          if (-not (Test-Path dist/LongScreenshot-v1.0.0-windows-x86_64.msi)) { throw "MSI not generated" }
+          Expand-Archive -Path dist/LongScreenshot-v1.0.0-windows-x86_64-portable.zip -DestinationPath dist/portable-check -Force
+          if (-not (Test-Path dist/portable-check/portable)) { throw "portable marker missing from zip" }
+          if (-not (Test-Path dist/portable-check/LongScreenshot.exe)) { throw "exe missing from zip" }
       - name: Package & smoke-test Linux AppImage
         if: runner.os == 'Linux'
         run: |

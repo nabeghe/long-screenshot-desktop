@@ -1,0 +1,43 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="LongScreenshot"
+    Manufacturer="LongScreenshot"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="8D6E7B42-3C91-4E5A-9F14-7B2C1D8E4A63"
+    Scope="perMachine"
+    InstallerVersion="500">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="assets\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/nabeghe/long-screenshot-desktop" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="LongScreenshot" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="B7F1E2A4-5D63-4A98-8C12-9E4F6A0B3D21">
+        <File Id="LongScreenshotExe" Source="$(var.ExePath)" Name="LongScreenshot.exe" KeyPath="yes">
+          <Shortcut
+            Id="StartMenuShortcut"
+            Directory="ProgramMenuFolder"
+            Name="LongScreenshot"
+            Description="Scrolling Screen Capture &amp; Stitcher"
+            WorkingDirectory="INSTALLFOLDER"
+            Icon="AppIcon.ico"
+            Advertise="yes" />
+        </File>
+        <File Id="MsiMarker" Source="$(var.MsiMarkerPath)" Name="msi-installed" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="MainFeature" Title="LongScreenshot" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+    </Feature>
+  </Package>
+</Wix>

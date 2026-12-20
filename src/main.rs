@@ -200,9 +200,19 @@ fn main() {
         return;
     }
 
+    let portable = longscreenshot::config::is_portable_mode();
     let first_run = longscreenshot::config::config_file_path().is_some_and(|p| !p.exists());
     let mut cfg = AppConfig::load();
-    if first_run && !hotkey::is_installed() {
+    if portable {
+        if first_run {
+            let _ = cfg.save();
+        }
+    } else if hotkey::is_msi_install() {
+        if first_run {
+            let _ = hotkey::set_autostart(cfg.start_on_login);
+            let _ = cfg.save();
+        }
+    } else if first_run && !hotkey::is_installed() {
         let _ = hotkey::install_shortcut(&cfg.hotkey, cfg.start_on_login);
         let _ = cfg.save();
     } else if hotkey::is_installed() {

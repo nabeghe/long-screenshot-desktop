@@ -18,16 +18,15 @@ jobs:
         run: cargo build --release --locked
       - name: Install UPX
         run: choco install upx -y
-      - name: Stage & compress Windows binary
+      - name: Stage Windows MSI, Portable ZIP & EXE
         shell: pwsh
-        run: |
-          $ver = $env:GITHUB_REF_NAME
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/longscreenshot.exe "dist/LongScreenshot-$ver-windows-x86_64.exe" -Force
-          upx --best --lzma "dist/LongScreenshot-$ver-windows-x86_64.exe"
+        run: pwsh -File scripts/package-windows.ps1 -BinaryPath target/release/longscreenshot.exe -Version $env:GITHUB_REF_NAME
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/LongScreenshot-*-windows-x86_64.exe
+          files: |
+            dist/LongScreenshot-*-windows-x86_64.msi
+            dist/LongScreenshot-*-windows-x86_64-portable.zip
+            dist/LongScreenshot-*-windows-x86_64.exe
 
   build-linux:
     runs-on: ubuntu-22.04

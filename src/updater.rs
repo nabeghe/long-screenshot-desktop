@@ -83,6 +83,26 @@ fn extract_linux_asset_url(json: &str, is_appimage: bool) -> Option<String> {
     None
 }
 
+#[allow(dead_code)]
+fn extract_windows_asset_url(json: &str, is_msi: bool) -> Option<String> {
+    let suffix = if is_msi {
+        "windows-x86_64.msi"
+    } else {
+        "windows-x86_64.exe"
+    };
+    let mut search_from = 0usize;
+    while let Some(rel_pos) = json[search_from..].find("\"browser_download_url\"") {
+        let abs_pos = search_from + rel_pos;
+        if let Some(url) = extract_json_str(&json[abs_pos..], "browser_download_url") {
+            if url.ends_with(suffix) {
+                return Some(url);
+            }
+        }
+        search_from = abs_pos + 22;
+    }
+    None
+}
+
 /// Find the matching platform binary download URL inside GitHub release JSON.
 fn extract_platform_asset_url(json: &str) -> Option<String> {
     #[cfg(target_os = "linux")]
@@ -91,17 +111,7 @@ fn extract_platform_asset_url(json: &str) -> Option<String> {
     }
     #[cfg(windows)]
     {
-        let mut search_from = 0usize;
-        while let Some(rel_pos) = json[search_from..].find("\"browser_download_url\"") {
-            let abs_pos = search_from + rel_pos;
-            if let Some(url) = extract_json_str(&json[abs_pos..], "browser_download_url") {
-                if url.ends_with("windows-x86_64.exe") {
-                    return Some(url);
-                }
-            }
-            search_from = abs_pos + 22;
-        }
-        None
+        extract_windows_asset_url(json, crate::hotkey::is_msi_install())
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -317,6 +327,18 @@ pub fn perform_self_update(release: &ReleaseInfo) -> Result<(), String> {
 
     #[cfg(windows)]
     {
+        if url.ends_with(".msi") {
+            let msi_path = tmp_root.join("LongScreenshot-update.msi");
+            std::fs::write(&msi_path, &bytes).map_err(|e| format!("Write MSI failed: {e}"))?;
+            crate::tray::notify_daemon_quit();
+            std::process::Command::new("msiexec")
+                .arg("/i")
+                .arg(&msi_path)
+                .spawn()
+                .map_err(|e| format!("Failed to launch Windows Installer: {e}"))?;
+            std::process::exit(0);
+        }
+
         let new_bin = tmp_root.join("longscreenshot.exe");
         std::fs::write(&new_bin, &bytes).map_err(|e| format!("Write binary failed: {e}"))?;
 
@@ -378,6 +400,7 @@ mod tests {
             "html_url": "https://github.com/nabeghe/long-screenshot-desktop/releases/tag/v1.2.0",
             "assets": [
                 {"name": "LongScreenshot-v1.2.0-windows-x86_64.exe", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-windows-x86_64.exe"},
+                {"name": "LongScreenshot-v1.2.0-windows-x86_64.msi", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-windows-x86_64.msi"},
                 {"name": "LongScreenshot-v1.2.0-linux-x86_64", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64"},
                 {"name": "LongScreenshot-v1.2.0-linux-x86_64.AppImage", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64.AppImage"}
             ]
@@ -385,6 +408,14 @@ mod tests {
         assert_eq!(extract_json_str(sample, "tag_name").as_deref(), Some("v1.2.0"));
         let asset = extract_platform_asset_url(sample);
         assert!(asset.is_some());
+        assert_eq!(
+            extract_windows_asset_url(sample, false).as_deref(),
+            Some("https://example.com/LongScreenshot-v1.2.0-windows-x86_64.exe")
+        );
+        assert_eq!(
+            extract_windows_asset_url(sample, true).as_deref(),
+            Some("https://example.com/LongScreenshot-v1.2.0-windows-x86_64.msi")
+        );
         assert_eq!(
             extract_linux_asset_url(sample, false).as_deref(),
             Some("https://example.com/LongScreenshot-v1.2.0-linux-x86_64")
