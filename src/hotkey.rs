@@ -60,6 +60,48 @@ pub fn format_hotkey_code(hk: u16) -> String {
     parts.join("+")
 }
 
+#[allow(dead_code)]
+pub(crate) fn resolve_launch_exe(
+    appimage_env: Option<&std::ffi::OsStr>,
+    current_exe: PathBuf,
+) -> PathBuf {
+    if let Some(val) = appimage_env {
+        if !val.is_empty() {
+            return PathBuf::from(val);
+        }
+    }
+    current_exe
+}
+
+/// Returns `true` when running inside a mounted Linux AppImage (`APPIMAGE` env var is set).
+#[allow(dead_code)]
+pub fn is_running_in_appimage() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        std::env::var_os("APPIMAGE").is_some_and(|v| !v.is_empty())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        false
+    }
+}
+
+/// Returns the persistent executable path to launch, update, or register in shortcuts.
+/// On Linux AppImage runs, prefers the `APPIMAGE` file path over the temporary
+/// read-only mount path returned by `std::env::current_exe()`.
+pub fn current_launch_exe() -> Result<PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
+    #[cfg(target_os = "linux")]
+    {
+        let appimage = std::env::var_os("APPIMAGE");
+        Ok(resolve_launch_exe(appimage.as_deref(), exe))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Ok(exe)
+    }
+}
+
 pub fn is_installed() -> bool {
     #[cfg(windows)]
     {
@@ -631,13 +673,13 @@ mod linux_impl {
             }
             return Ok(());
         }
-        let exe = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
+        let exe = current_launch_exe()?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create autostart dir: {e}"))?;
         }
         let body = format!(
-            "[Desktop Entry]\nType=Application\nName=LongScreenshot Daemon\nExec={} --daemon\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=LongScreenshot Daemon\nExec=\"{}\" --daemon\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
             exe.display()
         );
         std::fs::write(&path, body).map_err(|e| format!("Failed to write autostart entry: {e}"))
@@ -645,13 +687,13 @@ mod linux_impl {
 
     pub fn install_desktop() -> Result<(), String> {
         let path = desktop_path().ok_or("HOME environment variable not found")?;
-        let exe = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
+        let exe = current_launch_exe()?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create applications dir: {e}"))?;
         }
         let body = format!(
-            "[Desktop Entry]\nType=Application\nName=LongScreenshot\nComment=Scrolling Screen Capture & Stitcher\nExec={}\nTerminal=false\nCategories=Utility;\n",
+            "[Desktop Entry]\nType=Application\nName=LongScreenshot\nComment=Scrolling Screen Capture & Stitcher\nExec=\"{}\"\nTerminal=false\nCategories=Utility;Graphics;\n",
             exe.display()
         );
         std::fs::write(&path, body).map_err(|e| format!("Failed to write .desktop file: {e}"))
@@ -743,5 +785,20 @@ mod tests {
         let f_code = parse_hotkey_code("Ctrl+Shift+F9").unwrap();
         assert_eq!(format_hotkey_code(f_code), "Ctrl+Shift+F9");
         assert!(parse_hotkey_code("E").is_none());
+    }
+
+    #[test]
+    fn resolve_launch_exe_prefers_non_empty_appimage() {
+        let mounted = PathBuf::from("/tmp/.mount_LongSc123/usr/bin/longscreenshot");
+        let appimage = std::ffi::OsStr::new("/home/user/Applications/LongScreenshot.AppImage");
+        assert_eq!(
+            resolve_launch_exe(Some(appimage), mounted.clone()),
+            PathBuf::from("/home/user/Applications/LongScreenshot.AppImage")
+        );
+        assert_eq!(
+            resolve_launch_exe(Some(std::ffi::OsStr::new("")), mounted.clone()),
+            mounted
+        );
+        assert_eq!(resolve_launch_exe(None, mounted.clone()), mounted);
     }
 }

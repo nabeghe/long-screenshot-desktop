@@ -21,7 +21,8 @@ https://github.com/user-attachments/assets/5c7fc2b5-b393-40dd-8887-23030b2aa700
 Prebuilt binaries are published on the [GitHub Releases](../../releases) page:
 
 - **Windows (x86_64)**: Download `LongScreenshot-vX.Y.Z-windows-x86_64.exe` (or rename to `LongScreenshot.exe`) and run it.
-- **Linux (x86_64, X11)**: Download `LongScreenshot-vX.Y.Z-linux-x86_64`, `chmod +x LongScreenshot-vX.Y.Z-linux-x86_64`, and run it.
+- **Linux AppImage (x86_64, X11 — Recommended)**: Download `LongScreenshot-vX.Y.Z-linux-x86_64.AppImage`, make it executable (`chmod +x LongScreenshot-vX.Y.Z-linux-x86_64.AppImage`), and run it. On systems without FUSE 2 (`libfuse2`), run it with `--appimage-extract-and-run`.
+- **Linux Standalone Binary (x86_64, X11)**: Download `LongScreenshot-vX.Y.Z-linux-x86_64`, `chmod +x LongScreenshot-vX.Y.Z-linux-x86_64`, and run it.
 
 ## Building from Source
 

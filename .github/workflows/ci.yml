@@ -10,7 +10,7 @@ jobs:
   test-and-build:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +18,7 @@ jobs:
         with:
           components: clippy
       - name: Install Linux X11 dev libraries
-        if: runner.os == 'Ubuntu'
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcb-shape0-dev libgl1-mesa-dev
       - name: Run tests
         run: cargo test --workspace
@@ -26,3 +26,8 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: Build release binary
         run: cargo build --release
+      - name: Package & smoke-test Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          bash scripts/package-appimage.sh target/release/longscreenshot dist/LongScreenshot-ci-linux-x86_64.AppImage
+          ./dist/LongScreenshot-ci-linux-x86_64.AppImage --appimage-extract-and-run --version | grep -F "LongScreenshot"

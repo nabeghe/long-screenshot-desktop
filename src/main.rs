@@ -161,6 +161,11 @@ fn run_hub(cfg: AppConfig) -> Option<AppConfig> {
 fn main() {
     let mut pargs = pico_args::Arguments::from_env();
 
+    if pargs.contains(["-V", "--version"]) {
+        println!("LongScreenshot {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+
     if pargs.subcommand().ok().flatten().as_deref() == Some("replay") {
         let tolerance: f64 = pargs
             .opt_value_from_str("--tolerance")

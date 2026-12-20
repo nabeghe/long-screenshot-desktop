@@ -20,7 +20,7 @@ pub fn ensure_daemon_running() {
     if is_daemon_running() {
         return;
     }
-    if let Ok(exe) = std::env::current_exe() {
+    if let Ok(exe) = crate::hotkey::current_launch_exe() {
         let mut cmd = std::process::Command::new(exe);
         cmd.arg("--daemon");
         #[cfg(windows)]
@@ -687,7 +687,7 @@ mod linux_impl {
                     let _ = conn.flush();
                     while let Ok(ev) = conn.wait_for_event() {
                         if let Event::KeyPress(_) = ev {
-                            if let Ok(exe) = std::env::current_exe() {
+                            if let Ok(exe) = crate::hotkey::current_launch_exe() {
                                 let _ = std::process::Command::new(exe).arg("--capture").spawn();
                             }
                         }

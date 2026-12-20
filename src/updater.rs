@@ -63,24 +63,51 @@ fn extract_json_str(json: &str, key: &str) -> Option<String> {
     None
 }
 
-/// Find the matching platform binary download URL inside GitHub release JSON.
-fn extract_platform_asset_url(json: &str) -> Option<String> {
+#[allow(dead_code)]
+fn extract_linux_asset_url(json: &str, is_appimage: bool) -> Option<String> {
+    let suffix = if is_appimage {
+        "linux-x86_64.AppImage"
+    } else {
+        "linux-x86_64"
+    };
     let mut search_from = 0usize;
     while let Some(rel_pos) = json[search_from..].find("\"browser_download_url\"") {
         let abs_pos = search_from + rel_pos;
         if let Some(url) = extract_json_str(&json[abs_pos..], "browser_download_url") {
-            #[cfg(windows)]
-            if url.ends_with("windows-x86_64.exe") {
-                return Some(url);
-            }
-            #[cfg(target_os = "linux")]
-            if url.ends_with("linux-x86_64") {
+            if url.ends_with(suffix) {
                 return Some(url);
             }
         }
         search_from = abs_pos + 22;
     }
     None
+}
+
+/// Find the matching platform binary download URL inside GitHub release JSON.
+fn extract_platform_asset_url(json: &str) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        return extract_linux_asset_url(json, crate::hotkey::is_running_in_appimage());
+    }
+    #[cfg(windows)]
+    {
+        let mut search_from = 0usize;
+        while let Some(rel_pos) = json[search_from..].find("\"browser_download_url\"") {
+            let abs_pos = search_from + rel_pos;
+            if let Some(url) = extract_json_str(&json[abs_pos..], "browser_download_url") {
+                if url.ends_with("windows-x86_64.exe") {
+                    return Some(url);
+                }
+            }
+            search_from = abs_pos + 22;
+        }
+        None
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = json;
+        None
+    }
 }
 
 #[cfg(windows)]
@@ -286,7 +313,7 @@ pub fn perform_self_update(release: &ReleaseInfo) -> Result<(), String> {
     std::fs::create_dir_all(&tmp_root)
         .map_err(|e| format!("Failed to create temp dir: {e}"))?;
 
-    let exe_path = std::env::current_exe().map_err(|e| format!("current_exe failed: {e}"))?;
+    let exe_path = crate::hotkey::current_launch_exe()?;
 
     #[cfg(windows)]
     {
@@ -310,7 +337,7 @@ pub fn perform_self_update(release: &ReleaseInfo) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::PermissionsExt;
-        let staged_next = exe_path.with_extension("new");
+        let staged_next = PathBuf::from(format!("{}.new", exe_path.display()));
         std::fs::write(&staged_next, &bytes)
             .map_err(|e| format!("Could not write new binary: {e}"))?;
         std::fs::set_permissions(&staged_next, std::fs::Permissions::from_mode(0o755))
@@ -351,11 +378,20 @@ mod tests {
             "html_url": "https://github.com/nabeghe/long-screenshot-desktop/releases/tag/v1.2.0",
             "assets": [
                 {"name": "LongScreenshot-v1.2.0-windows-x86_64.exe", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-windows-x86_64.exe"},
-                {"name": "LongScreenshot-v1.2.0-linux-x86_64", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64"}
+                {"name": "LongScreenshot-v1.2.0-linux-x86_64", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64"},
+                {"name": "LongScreenshot-v1.2.0-linux-x86_64.AppImage", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64.AppImage"}
             ]
         }"#;
         assert_eq!(extract_json_str(sample, "tag_name").as_deref(), Some("v1.2.0"));
         let asset = extract_platform_asset_url(sample);
         assert!(asset.is_some());
+        assert_eq!(
+            extract_linux_asset_url(sample, false).as_deref(),
+            Some("https://example.com/LongScreenshot-v1.2.0-linux-x86_64")
+        );
+        assert_eq!(
+            extract_linux_asset_url(sample, true).as_deref(),
+            Some("https://example.com/LongScreenshot-v1.2.0-linux-x86_64.AppImage")
+        );
     }
 }
