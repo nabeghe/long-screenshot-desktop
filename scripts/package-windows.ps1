@@ -48,11 +48,15 @@ if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
     $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
 }
 
+wix extension add -g WixToolset.UI.wixext/5.0.2
+if ($LASTEXITCODE -ne 0) { throw "Failed to add WixToolset.UI.wixext" }
+
 $MsiMarker = Join-Path $OutDir "msi-installed"
 Set-Content -Path $MsiMarker -Value "msi" -NoNewline
 $MsiOut = Join-Path $OutDir "LongScreenshot-$Version-windows-x86_64.msi"
 
 wix build packaging\windows\LongScreenshot.wxs `
+    -ext WixToolset.UI.wixext `
     -arch x64 `
     -d "ProductVersion=$MsiVersion" `
     -d "ExePath=$ResolvedBin" `

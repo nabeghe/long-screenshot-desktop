@@ -1,4 +1,5 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
     Name="LongScreenshot"
     Manufacturer="LongScreenshot"
@@ -14,11 +15,33 @@
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
     <Property Id="ARPHELPLINK" Value="https://github.com/nabeghe/long-screenshot-desktop" />
 
+    <WixVariable Id="WixUILicenseRtf" Value="packaging\windows\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch LongScreenshot" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+
+    <CustomAction
+      Id="LaunchApplication"
+      FileRef="LongScreenshotExe"
+      ExeCommand=""
+      Return="asyncNoWait"
+      Impersonate="yes" />
+
+    <UI>
+      <ui:WixUI Id="WixUI_FeatureTree" />
+      <Publish
+        Dialog="ExitDialog"
+        Control="Finish"
+        Event="DoAction"
+        Value="LaunchApplication"
+        Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="LongScreenshot" />
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
 
     <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
       <Component Id="MainExecutable" Guid="B7F1E2A4-5D63-4A98-8C12-9E4F6A0B3D21">
@@ -36,8 +59,40 @@
       </Component>
     </ComponentGroup>
 
-    <Feature Id="MainFeature" Title="LongScreenshot" Level="1">
+    <ComponentGroup Id="DesktopShortcutComponents" Directory="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="C4A9E108-7B32-4F6D-9E21-3A5B8C7D1E42">
+        <Shortcut
+          Id="DesktopAppShortcut"
+          Name="LongScreenshot"
+          Description="Scrolling Screen Capture &amp; Stitcher"
+          Target="[#LongScreenshotExe]"
+          WorkingDirectory="INSTALLFOLDER"
+          Icon="AppIcon.ico" />
+        <RegistryValue
+          Root="HKCU"
+          Key="Software\LongScreenshot"
+          Name="DesktopShortcut"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature
+      Id="MainFeature"
+      Title="LongScreenshot"
+      Description="Core LongScreenshot application and Start Menu shortcut."
+      Level="1"
+      AllowAbsent="no">
       <ComponentGroupRef Id="ProductComponents" />
+      <Feature
+        Id="DesktopShortcutFeature"
+        Title="Desktop Shortcut"
+        Description="Add a LongScreenshot shortcut to the Desktop."
+        Level="1"
+        AllowAbsent="yes">
+        <ComponentGroupRef Id="DesktopShortcutComponents" />
+      </Feature>
     </Feature>
   </Package>
 </Wix>
