@@ -17,9 +17,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - name: Install Linux X11 dev libraries
+      - name: Install Linux X11, XKB & zsync libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcb-shape0-dev libgl1-mesa-dev
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcb-shape0-dev libgl1-mesa-dev libxkbcommon0 libxkbcommon-x11-0 libxcb-xkb1 libxcursor1 libxi6 libxrandr2 libxfixes3 zsync
       - name: Run tests
         run: cargo test --workspace
       - name: Run clippy
@@ -38,5 +38,9 @@ jobs:
       - name: Package & smoke-test Linux AppImage
         if: runner.os == 'Linux'
         run: |
-          bash scripts/package-appimage.sh target/release/longscreenshot dist/LongScreenshot-ci-linux-x86_64.AppImage
-          ./dist/LongScreenshot-ci-linux-x86_64.AppImage --appimage-extract-and-run --version | grep -F "LongScreenshot"
+          bash scripts/package-appimage.sh target/release/longscreenshot dist/LongScreenshot-ci-x86_64.AppImage
+          test -f AppDir/usr/lib/libxkbcommon-x11.so.0
+          test -L AppDir/usr/lib/libxkbcommon-x11.so
+          test -f dist/LongScreenshot-ci-x86_64.AppImage.zsync
+          grep -q '^X-AppImage-Version=[0-9]' AppDir/longscreenshot.desktop
+          ./dist/LongScreenshot-ci-x86_64.AppImage --appimage-extract-and-run --version | grep -F "LongScreenshot"

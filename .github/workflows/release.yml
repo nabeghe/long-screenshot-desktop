@@ -33,8 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install X11, OpenGL & UPX
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcb-shape0-dev libgl1-mesa-dev upx-ucl
+      - name: Install X11, OpenGL, XKB, zsync & UPX
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcb-shape0-dev libgl1-mesa-dev libxkbcommon0 libxkbcommon-x11-0 libxcb-xkb1 libxcursor1 libxi6 libxrandr2 libxfixes3 zsync upx-ucl
       - name: Build release binary
         run: cargo build --release --locked
       - name: Stage & compress standalone Linux binary
@@ -46,9 +46,10 @@ jobs:
       - name: Package Linux AppImage
         run: |
           ver="$GITHUB_REF_NAME"
-          bash scripts/package-appimage.sh target/release/longscreenshot "dist/LongScreenshot-${ver}-linux-x86_64.AppImage"
+          bash scripts/package-appimage.sh target/release/longscreenshot "dist/LongScreenshot-${ver}-x86_64.AppImage" "$ver"
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/LongScreenshot-*-linux-x86_64
-            dist/LongScreenshot-*-linux-x86_64.AppImage
+            dist/LongScreenshot-*-x86_64.AppImage
+            dist/LongScreenshot-*-x86_64.AppImage.zsync

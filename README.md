@@ -22,7 +22,7 @@ Prebuilt binaries are published on the [GitHub Releases](../../releases) page:
 
 - **Windows Installer (x86_64 — Recommended)**: Download and run `LongScreenshot-vX.Y.Z-windows-x86_64.msi` for a standard `Program Files` installation with Start Menu integration and clean Add/Remove Programs uninstall.
 - **Windows Portable (x86_64)**: Download and extract `LongScreenshot-vX.Y.Z-windows-x86_64-portable.zip` (includes a `portable` marker file so `config.ini` and `Screenshots/` stay next to `LongScreenshot.exe` without touching `%APPDATA%`, Start Menu, or the Registry). A standalone `LongScreenshot-vX.Y.Z-windows-x86_64.exe` is also provided.
-- **Linux AppImage (x86_64, X11 — Recommended)**: Download `LongScreenshot-vX.Y.Z-linux-x86_64.AppImage`, make it executable (`chmod +x LongScreenshot-vX.Y.Z-linux-x86_64.AppImage`), and run it. On systems without FUSE 2 (`libfuse2`), run it with `--appimage-extract-and-run`.
+- **Linux AppImage (x86_64, X11 — Recommended)**: Download `LongScreenshot-vX.Y.Z-x86_64.AppImage`, make it executable (`chmod +x LongScreenshot-vX.Y.Z-x86_64.AppImage`), and run it. On systems without FUSE 2 (`libfuse2`), run it with `--appimage-extract-and-run`.
 - **Linux Standalone Binary (x86_64, X11)**: Download `LongScreenshot-vX.Y.Z-linux-x86_64`, `chmod +x LongScreenshot-vX.Y.Z-linux-x86_64`, and run it.
 
 ## Building from Source

@@ -66,7 +66,7 @@ fn extract_json_str(json: &str, key: &str) -> Option<String> {
 #[allow(dead_code)]
 fn extract_linux_asset_url(json: &str, is_appimage: bool) -> Option<String> {
     let suffix = if is_appimage {
-        "linux-x86_64.AppImage"
+        "x86_64.AppImage"
     } else {
         "linux-x86_64"
     };
@@ -402,7 +402,7 @@ mod tests {
                 {"name": "LongScreenshot-v1.2.0-windows-x86_64.exe", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-windows-x86_64.exe"},
                 {"name": "LongScreenshot-v1.2.0-windows-x86_64.msi", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-windows-x86_64.msi"},
                 {"name": "LongScreenshot-v1.2.0-linux-x86_64", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64"},
-                {"name": "LongScreenshot-v1.2.0-linux-x86_64.AppImage", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-linux-x86_64.AppImage"}
+                {"name": "LongScreenshot-v1.2.0-x86_64.AppImage", "browser_download_url": "https://example.com/LongScreenshot-v1.2.0-x86_64.AppImage"}
             ]
         }"#;
         assert_eq!(extract_json_str(sample, "tag_name").as_deref(), Some("v1.2.0"));
@@ -422,7 +422,12 @@ mod tests {
         );
         assert_eq!(
             extract_linux_asset_url(sample, true).as_deref(),
-            Some("https://example.com/LongScreenshot-v1.2.0-linux-x86_64.AppImage")
+            Some("https://example.com/LongScreenshot-v1.2.0-x86_64.AppImage")
+        );
+        let legacy = r#"{"assets":[{"browser_download_url":"https://example.com/LongScreenshot-v1.1.1-linux-x86_64.AppImage"}]}"#;
+        assert_eq!(
+            extract_linux_asset_url(legacy, true).as_deref(),
+            Some("https://example.com/LongScreenshot-v1.1.1-linux-x86_64.AppImage")
         );
     }
 }
